@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Лабораторна робота: Throttle, Debounce та Lazyload</title>
+    <style>
+        body { font-family: sans-serif; line-height: 1.6; }
+        .spacer { height: 1000px; background: #f4f4f4; padding: 20px; }
+        img { display: block; width: 400px; height: 200px; margin: 20px 0; background: #ccc; }
+        #search-error { color: red; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+    <div class="spacer">
+        <h2> 1. Throttle для прокрутки</h2>
+        <p>Прокрутіть сторінку вниз, щоб побачити ефект throttle у консолі.</p>
+    </div>
+
+    <div style="padding: 20px; border: 1px solid #ddd;">
+        <h2> 2. Debounce для пошуку</h2>
+        <input type="text" id="search" placeholder="Введіть текст для пошуку">
+        <p id="search-error"></p>
+    </div>
+
+    <div class="spacer">
+        <h2> 3. Lazy Load зображень</h2>
+        <p>Прокрутіть нижче, щоб завантажити картинки.</p>
+    </div>
+    
+    <img src="https://via.placeholder.com/400x200?text=Loading..." data-src="https://via.placeholder.com/400x200?text=Image+1" alt="Image 1">
+    <img src="https://via.placeholder.com/400x200?text=Loading..." data-src="https://via.placeholder.com/400x200?text=Image+2" alt="Image 2">
+    <img src="https://via.placeholder.com/400x200?text=Loading..." data-src="https://via.placeholder.com/400x200?text=Image+3" alt="Image 3">
+
+    <script>
+        // 1. Функція Throttle
+        function throttle(func, limit) {
+            let inThrottle;
+            return function() {
+                const args = arguments;
+                const context = this;
+                if (!inThrottle) {
+                    func.apply(context, args);
+                    inThrottle = true;
+                    setTimeout(() => inThrottle = false, limit);
+                }
+            }
+        }
+
+        window.addEventListener('scroll', throttle(() => {
+            console.log(`Прокручено: ${window.scrollY}px`);
+        }, 300));
+
+
+        // 2. Функція Debounce + Валідація 
+        function debounce(func, delay) {
+            let timeout;
+            return function() {
+                const args = arguments;
+                const context = this;
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(context, args), delay);
+            }
+        }
+
+        const searchInput = document.querySelector('#search');
+        const errorText = document.querySelector('#search-error');
+
+        searchInput.addEventListener('input', debounce(() => {
+            const value = searchInput.value;
+            
+            if (value.length > 0 && value.length < 3) {
+                errorText.textContent = "Введіть мінімум 3 символи";
+            } else {
+                errorText.textContent = "";
+                if (value.length >= 3) {
+                    console.log(`Пошук: ${value}`);
+                }
+            }
+        }, 500));
+
+
+        // 3. Lazy Load через Intersection Observer 
+        const images = document.querySelectorAll('img[data-src]');
+
+        const lazyLoad = (entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const img = entry.target;
+                    img.src = img.dataset.src; 
+                    img.onload = () => img.removeAttribute('data-src');
+                    observer.unobserve(img); 
+                    console.log('Зображення завантажено');
+                }
+            });
+        };
+
+        const imgObserver = new IntersectionObserver(lazyLoad, {
+            rootMargin: "0px 0px 50px 0px",
+            threshold: 0.1
+        });
+
+        images.forEach(img => imgObserver.observe(img));
+
+    </script>
+</body>
+</html>
